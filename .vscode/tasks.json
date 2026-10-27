@@ -1,0 +1,25 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "type": "shell",
+            "label": "Kompiluj C++23 (vitals-cli)",
+            "command": "/usr/bin/g++",
+            "args": [
+                "-std=c++23",
+                "-O3",
+                "${workspaceFolder}/src/*.cpp",
+                "-o",
+                "${workspaceFolder}/vitals-cli"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "problemMatcher": [
+                "$gcc"
+            ],
+            "detail": "Kompilacja projektu za pomocą GCC w standardzie C++23."
+        }
+    ]
+}
