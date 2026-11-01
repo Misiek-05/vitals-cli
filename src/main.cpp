@@ -3,9 +3,12 @@
 #include <filesystem>
 #include <string>
 #include <format>
+#include <vector>
+#include <sstream>
 #include <unistd.h>
+#define FILE_EXIST(dir) std::filesystem::exists(dir)
 
-using std::string;
+using std::string, std::vector;
 
 string get_name(int device_number);
 string get_temp(int device_number, int file_number);
@@ -13,7 +16,46 @@ string get_fan_RPM(int device_number, int file_number);
 string get_voltage(int device_number, int file_number);
 string get_power(int device_number, int file_number);
 
-bool file_exist(string dir);
+class CPU_DATA {
+private:
+    string name;
+    int user;
+    int nice;
+    int system;
+    int idle;
+    int iowait;
+    int irq;
+    int softirq;
+    int steal;
+    int guest;
+    int guest_nice;
+public:
+    CPU_DATA() {
+
+    }
+
+    void map(std::istringstream& iss) {
+        iss >> this->name;
+        iss >> this->user;
+        iss >> this->nice;
+        iss >> this->system;
+        iss >> this->idle;
+        iss >> this->iowait;
+        iss >> this->irq;
+        iss >> this->softirq;
+        iss >> this->steal;
+        iss >> this->guest;
+        iss >> this->guest_nice;
+    }
+
+    void print() {
+        std::print(
+            "{} {} {} {} {} {} {} {} {} {} {}\n",
+            name, user, nice, system, idle, iowait, irq, softirq, steal, guest, guest_nice
+        );
+    }
+};
+
 
 int main() {
 
@@ -25,7 +67,7 @@ int main() {
         while (!stop) {
             string directory = std::format("/sys/class/hwmon/hwmon{}/", device_number);
 
-            if (file_exist(directory)) {
+            if (FILE_EXIST(directory)) {
                 string string_to_print = "";
                 
                 // geting internal device name
@@ -33,28 +75,28 @@ int main() {
 
                 // getting temp temperature
                 int file_number = 1;
-                while (file_exist(std::format("/sys/class/hwmon/hwmon{}/temp{}_input", device_number, file_number))) {
+                while (FILE_EXIST(std::format("/sys/class/hwmon/hwmon{}/temp{}_input", device_number, file_number))) {
                     string_to_print.append(get_temp(device_number, file_number));
                     file_number += 1;
                 }
                 
                 // getting fan RPM
                 file_number = 1;
-                 while (file_exist(std::format("/sys/class/hwmon/hwmon{}/fan{}_input", device_number, file_number))) {
+                 while (FILE_EXIST(std::format("/sys/class/hwmon/hwmon{}/fan{}_input", device_number, file_number))) {
                     string_to_print.append(get_fan_RPM(device_number, file_number));
                     file_number += 1;
                 } 
 
                 // getting voltage
                 file_number = 1;
-                while (file_exist(std::format("/sys/class/hwmon/hwmon{}/in{}_input", device_number, file_number))) {
+                while (FILE_EXIST(std::format("/sys/class/hwmon/hwmon{}/in{}_input", device_number, file_number))) {
                     string_to_print.append(get_voltage(device_number, file_number));
                     file_number += 1;
                 } 
 
                 //getting power
                 file_number = 1;
-                while (file_exist(std::format("/sys/class/hwmon/hwmon{}/power{}_input", device_number, file_number))) {
+                while (FILE_EXIST(std::format("/sys/class/hwmon/hwmon{}/power{}_input", device_number, file_number))) {
                     string_to_print.append(get_power(device_number, file_number));
                     file_number += 1;
                 } 
@@ -67,12 +109,41 @@ int main() {
             }
             device_number += 1;
         }
+
+        vector<CPU_DATA> vec_cpu_data;
+        string directory = "/proc/stat";
+        std::ifstream file(directory);
+
+        if (file.is_open()) {
+            std::print("name|user|nice|system|idle|iowait|irq|softirq|steal|guest|guest_nice\n");
+            while(1) {
+                string line;
+                getline(file, line);
+                
+                std::istringstream check_label(line);    
+                string label;
+                check_label >> label;
+
+                if(label.contains("cpu")) {
+                    CPU_DATA tmp;
+                    std::istringstream l(line);
+                    tmp.map(l);
+
+                    vec_cpu_data.push_back(tmp);
+                } else {
+                    break;
+                }
+            }
+        } 
+
+        for (auto& cpu_data : vec_cpu_data) {
+            cpu_data.print();
+        }
+
+
     }
 }
 
-bool file_exist(string dir) {
-    return std::filesystem::exists(dir);
-}
 
 string get_name(int device_number) {
     string directory = std::format("/sys/class/hwmon/hwmon{}/name", device_number);
