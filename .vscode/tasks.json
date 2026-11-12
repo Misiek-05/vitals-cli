@@ -10,7 +10,8 @@
                 "-O3",
                 "${workspaceFolder}/src/*.cpp",
                 "-o",
-                "${workspaceFolder}/vitals-cli"
+                "${workspaceFolder}/vitals-cli",
+                "-lncursesw"
             ],
             "group": {
                 "kind": "build",

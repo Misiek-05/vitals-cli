@@ -5,7 +5,9 @@
 #include <format>
 #include <vector>
 #include <sstream>
-#include <unistd.h>
+#include <cstdio>
+#include <ncurses.h>
+#include "cpu_data.h"
 #define FILE_EXIST(dir) std::filesystem::exists(dir)
 
 using std::string, std::vector;
@@ -16,53 +18,17 @@ string get_fan_RPM(int device_number, int file_number);
 string get_voltage(int device_number, int file_number);
 string get_power(int device_number, int file_number);
 
-class CPU_DATA {
-private:
-    string name;
-    int user;
-    int nice;
-    int system;
-    int idle;
-    int iowait;
-    int irq;
-    int softirq;
-    int steal;
-    int guest;
-    int guest_nice;
-public:
-    CPU_DATA() {
-
-    }
-
-    void map(std::istringstream& iss) {
-        iss >> this->name;
-        iss >> this->user;
-        iss >> this->nice;
-        iss >> this->system;
-        iss >> this->idle;
-        iss >> this->iowait;
-        iss >> this->irq;
-        iss >> this->softirq;
-        iss >> this->steal;
-        iss >> this->guest;
-        iss >> this->guest_nice;
-    }
-
-    void print() {
-        std::print(
-            "{} {} {} {} {} {} {} {} {} {} {}\n",
-            name, user, nice, system, idle, iowait, irq, softirq, steal, guest, guest_nice
-        );
-    }
-};
-
 
 int main() {
+    initscr(); 
+    cbreak();
+    noecho();
+    keypad(stdscr, TRUE);
 
-    while (1) {
+    while (true) {
+        std::print("\033[2J\033[H");
         int stop = 0;
         int device_number = 0;
-        sleep(1);
 
         while (!stop) {
             string directory = std::format("/sys/class/hwmon/hwmon{}/", device_number);
@@ -115,7 +81,7 @@ int main() {
         std::ifstream file(directory);
 
         if (file.is_open()) {
-            std::print("name|user|nice|system|idle|iowait|irq|softirq|steal|guest|guest_nice\n");
+            print_cpu_header();
             while(1) {
                 string line;
                 getline(file, line);
@@ -137,11 +103,16 @@ int main() {
         } 
 
         for (auto& cpu_data : vec_cpu_data) {
-            cpu_data.print();
+            print_cpu_data(cpu_data);
         }
 
-
+        std::print("Press any key to refresh, or q to quit.\n");
+        std::fflush(stdout);
+        if (getch() == 'q') {
+            break;
+        }
     }
+    endwin();
 }
 
 
@@ -153,9 +124,9 @@ string get_name(int device_number) {
         string name;
         getline(name_file, name);
         name_file.close();
-        return std::format("[{}]: \n", name);
+        return std::format("[{}]: \n\r", name);
     } else {
-        return std::format("[UNKNOWN]: \n");
+        return std::format("[UNKNOWN]: \n\r");
     }
 }
 
@@ -171,7 +142,7 @@ string get_temp(int device_number, int file_number) {
         }
         double temp = double(stoi(line)) / 1000.0;
         temp_file.close();        
-        return std::format(" - temp{}_input: {} C\n",file_number, temp);
+        return std::format(" - temp{}_input: {} C\n\r",file_number, temp);
     }
     return "";
 }
@@ -184,7 +155,7 @@ string get_fan_RPM(int device_number, int file_number) {
         string line;
         getline(fan_file, line);
         fan_file.close();
-        return std::format(" - fan{}_input: {} RPM\n",file_number, line);
+        return std::format(" - fan{}_input: {} RPM\n\r",file_number, line);
     }
     return "";
 }
@@ -198,7 +169,7 @@ string get_voltage(int device_number, int file_number) {
         getline(voltage_file, line);
         double voltage = (double)stoi(line) / 1000.0;
         voltage_file.close();
-        return std::format(" - in{}_input: {} V\n",file_number, voltage);
+        return std::format(" - in{}_input: {} V\n\r",file_number, voltage);
     }
     return "";
 }
@@ -212,7 +183,7 @@ string get_power(int device_number, int file_number) {
         getline(power_file, line);
         double voltage = (double)stoi(line) / 1000000.0;
         power_file.close();
-        return std::format(" - power{}_input: {} W\n",file_number, voltage);
+        return std::format(" - power{}_input: {} W\n\r",file_number, voltage);
     }
     return "";
 }
