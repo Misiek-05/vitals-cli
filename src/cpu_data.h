@@ -1,24 +1,23 @@
 #pragma once
 #include <string>
 #include <sstream>
-#include <print>
 
 class CPU_DATA {
 private:
     std::string name;
-    int user;
-    int nice;
-    int system;
-    int idle;
-    int iowait;
-    int irq;
-    int softirq;
-    int steal;
-    int guest;
-    int guest_nice;
+    long long user = 0;
+    long long nice = 0;
+    long long system = 0;
+    long long idle = 0;
+    long long iowait = 0;
+    long long irq = 0;
+    long long softirq = 0;
+    long long steal = 0;
+    long long guest = 0;
+    long long guest_nice = 0;
 
 public:
-    CPU_DATA() {}
+    CPU_DATA() = default;
 
     void map(std::istringstream& iss) {
         iss >> this->name >> this->user >> this->nice >> this->system 
@@ -26,22 +25,15 @@ public:
             >> this->steal >> this->guest >> this->guest_nice;
     }
 
-    friend void print_cpu_data(const CPU_DATA& cpu_data);
+    std::string get_name() const {
+        return this->name;
+    }
+
+    long long get_total_time() const {
+        return this->user + this->nice + this->system + this->idle + this->iowait + this->irq + this->softirq + this->steal;   
+    }
+
+    long long get_idle_time() const {
+        return this->idle + this->iowait;
+    }
 };
-
-inline void print_cpu_header() {
-    std::print(
-        "{:<10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10}\n\r",
-        "name", "user", "nice", "system", "idle", "iowait", "irq", "softirq",
-        "steal", "guest", "guest_nice"
-    );
-}
-
-inline void print_cpu_data(const CPU_DATA& cpu_data) {
-    std::print(
-        "{:<10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10}\n\r",
-        cpu_data.name, cpu_data.user, cpu_data.nice, cpu_data.system, cpu_data.idle,
-        cpu_data.iowait, cpu_data.irq, cpu_data.softirq, cpu_data.steal,
-        cpu_data.guest, cpu_data.guest_nice
-    );
-}
